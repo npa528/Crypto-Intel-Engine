@@ -1,0 +1,38 @@
+{
+  "name": "crypto-intel-engine",
+  "version": "1.0.0",
+  "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "db:init": "tsx src/scripts/run-sql.ts sql/001_init.sql",
+    "db:seed": "tsx src/scripts/run-sql.ts sql/002_seed_sources.sql",
+    "db:test": "tsx src/scripts/test-db.ts",
+    "db:list-sources": "tsx src/scripts/list-sources.ts",
+    "dev:poll-reddit": "tsx src/scripts/poll-reddit.ts",
+    "dev:poll-onchain": "tsx src/scripts/poll-onchain.ts",
+    "dev:detect-onchain": "tsx src/scripts/detect-onchain-events.ts",
+    "db:inspect-onchain-events": "tsx src/scripts/inspect-onchain-events.ts",
+    "dev:summarize": "tsx src/scripts/summarize-events.ts",
+    "dev:enrich-counterparties": "tsx src/scripts/enrich-counterparties.ts",
+    "dev:pipeline": "pnpm dev:poll-onchain && pnpm dev:detect-onchain && pnpm dev:enrich-counterparties && pnpm dev:summarize && pnpm dev:discover-candidates && pnpm dev:auto-promote",
+    "dev:discover-candidates": "tsx src/scripts/discover-candidate-addresses.ts",
+    "dev:auto-promote": "tsx src/scripts/auto-promote-candidates.ts",
+    "dev:api": "tsx src/api/server.ts",
+    "build": "tsc",
+    "start": "node dist/scripts/poll-reddit.js",
+    "hello": "tsx src/scripts/hello.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.6.1",
+    "express": "^5.2.1",
+    "openai": "^6.34.0",
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.10.2",
+    "@types/pg": "^8.11.10",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

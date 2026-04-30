@@ -1,0 +1,178 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Crypto Intel Engine</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 24px;
+        background: #f6f7f9;
+        color: #111;
+      }
+
+      h1 {
+        margin-bottom: 8px;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+
+      .card {
+        background: white;
+        padding: 16px;
+        border-radius: 10px;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+        margin-bottom: 16px;
+      }
+
+      .badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 999px;
+        background: #eee;
+        font-size: 12px;
+        margin-right: 6px;
+      }
+
+      .high {
+        background: #ffe0e0;
+      }
+
+      .medium {
+        background: #fff2cc;
+      }
+
+      button {
+        cursor: pointer;
+        padding: 8px 10px;
+        border: 0;
+        border-radius: 6px;
+        background: #111;
+        color: white;
+      }
+
+      pre {
+        white-space: pre-wrap;
+        font-size: 13px;
+      }
+
+      .muted {
+        color: #666;
+        font-size: 13px;
+      }
+    </style>
+  </head>
+
+  <h1>Crypto Intel Engine</h1>
+  <button onclick="runPipeline()">Run pipeline</button>
+  <p class="muted">On-chain events...</p>
+
+  <body>
+    <h1>Crypto Intel Engine</h1>
+    <p class="muted">
+      On-chain events, AI summaries, and discovered candidate wallets.
+    </p>
+
+    <div class="grid">
+      <section>
+        <h2>High-risk events</h2>
+        <div id="events">Loading...</div>
+      </section>
+
+      <section>
+        <h2>Candidate wallets</h2>
+        <div id="candidates">Loading...</div>
+      </section>
+    </div>
+
+    <script>
+      async function loadEvents() {
+        const response = await fetch("/events/high-risk");
+        const data = await response.json();
+
+        const container = document.getElementById("events");
+        container.innerHTML = "";
+
+        if (!data.events.length) {
+          container.innerHTML = "<p>No high-risk events found.</p>";
+          return;
+        }
+
+        for (const event of data.events) {
+          const div = document.createElement("div");
+          div.className = "card";
+
+          div.innerHTML = `
+            <div>
+              <span class="badge ${event.risk_level}">${event.risk_level}</span>
+              <span class="badge">score ${event.score}</span>
+              <span class="badge">${event.event_type}</span>
+            </div>
+            <h3>${event.title}</h3>
+            <p>${event.summary}</p>
+            <p><strong>Reason:</strong> ${event.signal_reason ?? ""}</p>
+            <p><strong>Action:</strong> ${event.suggested_action ?? ""}</p>
+            <pre>${event.ai_summary ?? "No AI summary yet."}</pre>
+            <p class="muted">${event.watched_address}</p>
+          `;
+
+          container.appendChild(div);
+        }
+      }
+
+      async function loadCandidates() {
+        const response = await fetch("/candidates");
+        const data = await response.json();
+
+        const container = document.getElementById("candidates");
+        container.innerHTML = "";
+
+        if (!data.candidates.length) {
+          container.innerHTML = "<p>No candidates found.</p>";
+          return;
+        }
+
+        for (const candidate of data.candidates) {
+          const div = document.createElement("div");
+          div.className = "card";
+
+          div.innerHTML = `
+            <div>
+              <span class="badge">score ${candidate.score}</span>
+              <span class="badge">${candidate.status}</span>
+            </div>
+            <p><strong>${candidate.address}</strong></p>
+            <p>${candidate.reason}</p>
+            <button ${
+              candidate.status === "watching" ? "disabled" : ""
+            } onclick="watchCandidate('${candidate.id}')">
+              ${candidate.status === "watching" ? "Already watching" : "Promote to watched"}
+            </button>
+          `;
+
+          container.appendChild(div);
+        }
+      }
+
+      async function watchCandidate(id) {
+        await fetch(`/candidates/${id}/watch`, {
+          method: "POST",
+        });
+
+        await loadCandidates();
+      }
+
+      loadEvents();
+      loadCandidates();
+
+      async function runPipeline() {
+        await fetch("/run-pipeline", { method: "POST" });
+        await loadEvents();
+        await loadCandidates();
+      }
+    </script>
+  </body>
+</html>
