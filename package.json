@@ -14,7 +14,7 @@
     "db:inspect-onchain-events": "tsx src/scripts/inspect-onchain-events.ts",
     "dev:summarize": "tsx src/scripts/summarize-events.ts",
     "dev:enrich-counterparties": "tsx src/scripts/enrich-counterparties.ts",
-    "dev:pipeline": "pnpm dev:poll-onchain && pnpm dev:detect-onchain && pnpm dev:enrich-counterparties && pnpm dev:summarize && pnpm dev:discover-candidates && pnpm dev:auto-promote",
+    "dev:pipeline": "pnpm dev:poll-onchain && pnpm dev:detect-onchain && pnpm dev:enrich-counterparties && pnpm dev:discover-candidates && pnpm dev:auto-promote && pnpm dev:summarize",
     "dev:discover-candidates": "tsx src/scripts/discover-candidate-addresses.ts",
     "dev:auto-promote": "tsx src/scripts/auto-promote-candidates.ts",
     "dev:api": "tsx src/api/server.ts",

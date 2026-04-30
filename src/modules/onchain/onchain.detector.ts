@@ -47,6 +47,7 @@ export class OnchainDetector {
       if (!chain || !watchedAddress) continue;
 
       await this.detectLargeOutflows(chain, watchedAddress, txs);
+      await this.detectExchangeOrContractOutflow(chain, watchedAddress, txs);
       await this.detectActivitySpike(chain, watchedAddress, txs);
       await this.detectDormantActivation(chain, watchedAddress, txs);
       await this.detectBurstActivity(chain, watchedAddress, txs);
@@ -88,6 +89,48 @@ export class OnchainDetector {
           direction: tx.direction,
           valueWei: tx.value_wei,
           valueEth: ethValue,
+        },
+        firstSeenAt: tx.timestamp_platform,
+        lastSeenAt: tx.timestamp_platform,
+      });
+    }
+  }
+
+  private async detectExchangeOrContractOutflow(
+    chain: string,
+    watchedAddress: string,
+    txs: TxRow[],
+  ): Promise<void> {
+    const outTxs = txs.filter(
+      (tx) =>
+        tx.direction === "out" &&
+        tx.to_address &&
+        tx.value_wei &&
+        weiToEthNumber(tx.value_wei) >= 1,
+    );
+
+    if (outTxs.length === 0) return;
+
+    for (const tx of outTxs) {
+      const ethValue = weiToEthNumber(tx.value_wei ?? "0");
+
+      await insertDetectedEvent({
+        chain,
+        watchedAddress,
+        eventType: "exchange_or_contract_outflow",
+        title: "Potential exchange or contract outflow detected",
+        summary: `${watchedAddress} sent approximately ${ethValue.toFixed(
+          2,
+        )} ETH to a destination that should be checked as a contract or high-activity address.`,
+        severity: ethValue >= 10 ? "high" : "medium",
+        confidence: 0.7,
+        metricValue: ethValue,
+        evidence: {
+          txHash: tx.tx_hash,
+          destinationAddress: tx.to_address?.toLowerCase(),
+          valueWei: tx.value_wei,
+          valueEth: ethValue,
+          enrichmentRequired: true,
         },
         firstSeenAt: tx.timestamp_platform,
         lastSeenAt: tx.timestamp_platform,
@@ -610,6 +653,16 @@ function buildEventIntelligence(args: {
         signalReason: `The wallet sent funds to ${args.metricValue} one-time recipient addresses, which may indicate fresh wallet funding or distribution activity.`,
         suggestedAction:
           "Review the recipient wallets and check whether they remain inactive, forward funds, or interact with exchanges/contracts.",
+      };
+
+    case "exchange_or_contract_outflow":
+      return {
+        riskLevel,
+        signalReason: `The wallet sent approximately ${args.metricValue.toFixed(
+          2,
+        )} ETH to an external destination address that requires classification.`,
+        suggestedAction:
+          "Run counterparty enrichment to determine whether the destination is a contract, exchange-like wallet, high-activity wallet, or fresh wallet.",
       };
 
     default:

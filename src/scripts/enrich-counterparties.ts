@@ -6,8 +6,11 @@ import type { SupportedChain } from "../modules/onchain/chains.js";
 interface EventRow {
   id: string;
   chain: SupportedChain;
+  event_type: string;
   evidence_json: {
     sampleAddresses?: string[];
+    sampleRecipients?: string[];
+    destinationAddress?: string;
     counterpartyEnrichment?: unknown;
   };
 }
@@ -23,19 +26,28 @@ interface CounterpartyEnrichment {
 
 async function main(): Promise<void> {
   const result = await pool.query<EventRow>(`
-    SELECT id, chain, evidence_json
-    FROM onchain_detected_events
-    WHERE event_type = 'new_counterparties'
-      AND evidence_json ? 'sampleAddresses'
-      AND NOT (evidence_json ? 'counterpartyEnrichment')
-    ORDER BY score DESC, created_at DESC
-    LIMIT 10
-  `);
+  SELECT id, chain, event_type, evidence_json
+  FROM onchain_detected_events
+  WHERE (
+      evidence_json ? 'sampleAddresses'
+      OR evidence_json ? 'sampleRecipients'
+      OR evidence_json ? 'destinationAddress'
+    )
+    AND NOT (evidence_json ? 'counterpartyEnrichment')
+  ORDER BY score DESC, created_at DESC
+  LIMIT 10
+`);
 
   console.log(`Found ${result.rows.length} events to enrich`);
 
   for (const event of result.rows) {
-    const addresses = event.evidence_json.sampleAddresses ?? [];
+    const addresses = [
+      ...(event.evidence_json.sampleAddresses ?? []),
+      ...(event.evidence_json.sampleRecipients ?? []),
+      ...(event.evidence_json.destinationAddress
+        ? [event.evidence_json.destinationAddress]
+        : []),
+    ];
 
     const enrichments: CounterpartyEnrichment[] = [];
 
@@ -100,12 +112,11 @@ async function enrichAddress(
     : null;
 
   return {
-    address: address.toLowerCase(),
-    isContract,
-    txCount,
-    nativeBalanceWei,
-    nativeBalanceEth,
-    activityLevel: getActivityLevel(txCount),
+    address: "...",
+    isContract: true / false,
+    activityLevel: "fresh_or_low" | "medium" | "high",
+    txCount: number,
+    nativeBalanceEth: number,
   };
 }
 

@@ -82,12 +82,16 @@ function scoreCandidate(
     nativeBalanceEth: number | null;
   },
 ): number {
-  let score = sourceEventScore * 0.5;
+  let score = sourceEventScore * 0.55;
 
-  if (counterparty.activityLevel === "high") score += 30;
-  if (counterparty.activityLevel === "fresh_or_low") score += 20;
-  if (counterparty.isContract) score += 15;
+  if (counterparty.activityLevel === "fresh_or_low") score += 30;
+  if (counterparty.activityLevel === "high") score += 20;
+  if (counterparty.isContract) score += 10;
   if ((counterparty.nativeBalanceEth ?? 0) > 1) score += 10;
+
+  if (counterparty.txCount !== null && counterparty.txCount <= 2) {
+    score += 10;
+  }
 
   return Math.min(100, Math.round(score));
 }

@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { pool } from "../db/pool.js";
 
-const AUTO_PROMOTE_SCORE = 79;
+const AUTO_PROMOTE_SCORE = 75;
 
 async function main(): Promise<void> {
   const result = await pool.query(
