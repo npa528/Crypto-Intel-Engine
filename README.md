@@ -106,6 +106,7 @@ Features:
 ## ▶️ Running the Project
 
 ### 1. Install
+This project uses pnpm 10.33.0, as specified in package.json.
 
 pnpm install
 
